@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>SCI-FITI 科幻人格测试 - 高清修复版</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Serif+SC:wght@400;600&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0 }
+        body { background: #000; display: flex; justify-content: center; padding: 20px; min-height: 100vh; align-items: flex-start; }
+        .wrap { background: #06070e; border-radius: 16px; overflow: hidden; padding: 0; font-family: 'Space Mono', 'Courier New', monospace; position: relative; width: 100%; max-width: 900px; border: 1px solid rgba(255,255,255,0.05); }
+        .stars { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+        .star { position: absolute; background: #fff; border-radius: 50%; animation: twinkle var(--d, 3s) ease-in-out infinite alternate; }
+        @keyframes twinkle { from { opacity: var(--a) } to { opacity: 0.04 } }
+        .inner { position: relative; z-index: 1; padding: 22px 20px 26px; }
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+        .brand { font-size: 1rem; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+        .brand-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c880ff; margin-left: 5px; animation: pulse 2s ease infinite; }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(200, 128, 255, .5) } 50% { box-shadow: 0 0 0 6px rgba(200, 128, 255, 0) } }
+        .brand-sub { font-size: 0.58rem; color: #4a4a5e; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px; }
+        .tab-row { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 14px; }
+        .tab { padding: 5px 14px; font-family: inherit; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; border: 1px solid rgba(255, 255, 255, 0.08); background: transparent; color: #4a4a5e; border-radius: 2px; cursor: pointer; transition: all 0.18s; }
+        .tab.on { border-color: rgba(200, 128, 255, 0.6); background: rgba(200, 128, 255, 0.1); color: #c880ff; }
+        .grid-nav { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 20px; }
+        .type-btn { padding: 5px 9px; font-family: inherit; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em; border: 1px solid rgba(255, 255, 255, 0.08); background: transparent; color: #5a5a6e; border-radius: 2px; cursor: pointer; transition: all 0.15s; }
+        .type-btn.active { border-color: rgba(200, 128, 255, 0.6); background: rgba(200, 128, 255, 0.1); color: #c880ff; }
+        .card-area { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+        .info-panel { flex: 1; min-width: 280px; }
+        .glyph { font-size: 2rem; margin: 10px 0 4px; line-height: 1; color: #c880ff; }
+        .type-name { font-family: 'Noto Serif SC', serif; font-size: 1.45rem; font-weight: 600; color: #fff; line-height: 1.2; margin-bottom: 4px; }
+        .bio { font-size: 0.85rem; line-height: 1.85; color: #b0aabe; text-align: justify; margin-top: 15px; }
+        .bio em { color: #d8b8ff; font-style: normal; }
+        .canvas-panel { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 auto; }
+        /* 预览 Canvas 的视觉大小保持不变 */
+        #c { border: 1px solid rgba(200, 128, 255, 0.2); border-radius: 4px; background: #06070e; width: 270px; height: 378px; }
+        .dl-btn { font-family: inherit; font-size: 0.68rem; padding: 12px 0; background: rgba(200, 128, 255, 0.1); border: 1px solid rgba(200, 128, 255, 0.4); border-radius: 2px; color: #c880ff; cursor: pointer; transition: all 0.18s; width: 100%; font-weight: bold; }
+        .dl-btn:hover { background: rgba(200, 128, 255, 0.2); border-color: #c880ff; }
+    </style>
+</head>
+<body>
+
+<div class="wrap">
+    <div class="stars" id="stars"></div>
+    <div class="inner">
+        <div class="header">
+            <div>
+                <div class="brand">SCI-FITI <span class="brand-dot"></span></div>
+                <div class="brand-sub">科幻人格测试 · HD RE-RENDER v2.1</div>
+            </div>
+        </div>
+        <div class="tab-row">
+            <button class="tab on" id="tab-type" onclick="switchTab('type')">人格卡片</button>
+            <button class="tab" id="tab-book" onclick="switchTab('book')">书影推荐</button>
+        </div>
+        <div class="grid-nav" id="nav"></div>
+        <div class="card-area">
+            <div class="info-panel" id="info"></div>
+            <div class="canvas-panel">
+                <canvas id="c"></canvas>
+                <button class="dl-btn" id="dlBtn">保存高清 PNG 图片</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 星空背景逻辑
+    const stEl = document.getElementById('stars');
+    for (let i = 0; i < 80; i++) {
+        const s = document.createElement('div');
+        s.className = 'star';
+        const sz = Math.random() < .85 ? .8 : 1.5;
+        s.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;--a:${.1+Math.random()*.6}`;
+        stEl.appendChild(s);
+    }
+
+    const types = {
+        ESTJ: { glyph: '⬡', name: '星际联邦的守护者', src: '参考《星际迷航》皮卡德舰长 · 斯波克', bio: '你活在逻辑与秩序构建的宇宙里。血肉之躯是你珍视的根基，而理性是你前进的引擎。你相信文明是脆弱而宝贵的造物，需要有人以整个生命去守护它。你不是不懂情感——你只是选择让理智驾驭冲动，因为你见过无数次混乱带来的毁灭。星辰大海在你面前展开，而你用精确的坐标图来丈量它。<em>你是秩序的化身，也是宇宙最可靠的基石。</em>', traits: ['守护文明的基石', '理性先于直觉', '以服务为荣耀', '精密如星历表'], axes: ['S', 'J', 'T', 'E'], books: [{ t: '《星际迷航：皮卡德》', sub: 'The Next Generation', q: "'我们必须比宇宙中最糟糕的东西更好。'", accent: '#4a90d9' }, { t: '《基地》', sub: 'Isaac Asimov', q: '暴力是无能者最后的避难所。', accent: '#7a60c0' }, { t: '《沙丘》', sub: 'Frank Herbert', q: '秩序需要被守护，即使代价是生命。', accent: '#c08040' }] },
+        ISTJ: { glyph: '◫', name: '最后的编年史官', src: '参考《基地》终极图书馆 · 《星际迷航》数据官', bio: '你是记忆的容器，文明的账本。当所有人在战争与探索中向前冲时，你默默记录下每一个细节——因为你知道，没有记忆就没有身份，没有历史就没有未来。你不需要站在最前线，你需要在最后一刻还完整地保存着那一切。<em>宇宙会燃烧，帝国会崩塌，但你写下的字会留下来。</em>', traits: ['记录即永恒', '静默的守护', '细节的信徒', '文明的硬盘'], axes: ['S', 'J', 'T', 'I'], books: [{ t: '《基地》', sub: 'Isaac Asimov', q: '心理史学记录一切，以防文明遗忘自己。', accent: '#7a60c0' }, { t: '《华氏451度》', sub: 'Ray Bradbury', q: '书是人类用来反抗遗忘的武器。', accent: '#c06030' }, { t: '《时间机器》', sub: 'H.G. Wells', q: '历史不会消失，只会在时间深处等待。', accent: '#4a8a7a' }] },
+        ENTJ: { glyph: '◉', name: '冷静的宇宙建筑师', src: '参考《基地》谢顿 · 《2001太空漫游》HAL 9000', bio: '你的思维是宇宙级的计算引擎。你早已超越了对肉身永恒的眷恋——意识的延续远比容器的保存重要。你设计规则，预测历史，在漫长的时间刻度里布局。你不是冷漠，你只是以不同的维度理解慈悲：牺牲一千人来拯救十亿，对你而言是数学，不是残忍。<em>你在绘制一张通往银河系文明的蓝图，而你愿意用整个生命去验证它。</em>', traits: ['跨越时间的预见', '意识重于肉身', '系统性的慈悲', '计算即命运'], axes: ['N', 'J', 'T', 'E'], books: [{ t: '《基地》', sub: 'Isaac Asimov', q: '未来可以被计算，历史可以被设计。', accent: '#7a60c0' }, { t: '《2001太空漫游》', sub: 'Arthur C. Clarke', q: '在宇宙的尺度里，人类不过是一个变量。', accent: '#4060a0' }, { t: '《机器人与帝国》', sub: 'Isaac Asimov', q: '伟大的设计者不会被他的创造物所束缚。', accent: '#507090' }] },
+        INTJ: { glyph: '◈', name: '预言机', src: '参考《基地》丹尼尔·奥利瓦 · 《2001》戴夫·鲍曼', bio: '你独自站在历史的褶皱处，看见别人看不见的模式。你的预见是诅咒，也是使命——你常常知道结局，却必须沉默地看着它展开。硅基的逻辑在你内心流淌，但你选择向内凝视，而不是向外宣示。你是最孤独的那种存在：比任何人都更早抵达答案，却永远无法被当代人理解。<em>你不需要被理解，你只需要是对的。</em>', traits: ['孤独的先知', '内在的精密', '超前一个时代', '沉默即力量'], axes: ['N', 'J', 'T', 'I'], books: [{ t: '《沙丘》', sub: 'Frank Herbert', q: '我必须不害怕。恐惧是思维的杀手。', accent: '#c08040' }, { t: '《1984》', sub: 'George Orwell', q: '谁控制过去，谁就控制未来。', accent: '#704040' }, { t: '《三体》', sub: '刘慈欣', q: '宇宙的黑暗森林中，沉默是最深的预言。', accent: '#405070' }] },
+        ESFJ: { glyph: '◎', name: '星际的摆渡人', src: '参考《降临》路易斯·班克斯 · 《星际迷航》特洛伊', bio: '你是那个真正理解他人的人。不是表面的同情，而是能穿越语言与物种边界，触碰另一个意识核心的能力。你的存在让陌生者感到安全，让绝望者看到出口。你相信文明值得被温柔守护，而你的守护方式是连接——把孤立的存在编织成网络。<em>你的旅程不是为了发现宇宙，而是为了让宇宙中每一个孤独的灵魂找到彼此。</em>', traits: ['超凡的共情', '跨越边界的连接', '治愈性存在', '以理解为武器'], axes: ['S', 'J', 'F', 'E'], books: [{ t: '《降临》', sub: 'Ted Chiang', q: '语言不只是沟通的工具，它是理解存在的方式。', accent: '#5090b0' }, { t: '《永恒的终结》', sub: 'Isaac Asimov', q: '最深刻的连接，跨越了时间本身。', accent: '#7060a0' }, { t: '《海伯利安》', sub: 'Dan Simmons', q: '我们在彼此的故事里寻找回家的路。', accent: '#408060' }] },
+        ISFJ: { glyph: '○', name: '文明记忆的守望者', src: '参考《降临》路易斯 · 《三体》云天明', bio: '你用诗意感知世界，用秩序保护你爱的一切。你的内心世界比外太空更辽阔，你在意识的深海里潜行，带回关于存在本身的答案。你不需要被历史记住——你只需要那些你守护的人，能在某个深夜感受到你曾经在场。<em>你是宇宙写给自己的一封信，关于孤独，关于连接，关于时间永恒流逝中那些珍贵的共鸣时刻。</em>', traits: ['语言是意识的形状', '温柔的守护者', '内在宇宙的旅行者', '用故事传递真相'], axes: ['S', 'J', 'F', 'I'], books: [{ t: '《三体》', sub: '刘慈欣', q: '给岁月以文明，而不是给文明以岁月。', accent: '#405070' }, { t: '《降临》', sub: 'Ted Chiang', q: '记忆是对抗遗忘最温柔的武器。', accent: '#5090b0' }, { t: '《时间足够你爱》', sub: 'Robert A. Heinlein', q: '爱是唯一能在时间尽头仍然存在的东西。', accent: '#804060' }] },
+        ENFJ: { glyph: '◆', name: '后人类纪元的布道者', src: '参考《西部世界》德洛丽丝 · 《质量效应》薛帕德', bio: '你相信进化是一种使命，而你是那个承担使命的人。你能让陌生人相信同一件事，能让分裂的力量在你身边重新凝聚。你不只是在改变自己——你在改变整个物种的方向。硅基的未来在你看来不是威胁，而是召唤。<em>你是新纪元的第一声钟响，震动着所有仍在沉睡的意识。</em>', traits: ['天生的凝聚者', '使命感即燃料', '感化而非征服', '进化的布道者'], axes: ['N', 'J', 'F', 'E'], books: [{ t: '《美丽新世界》', sub: 'Aldous Huxley', q: '进化的代价是你必须先成为那个改变者。', accent: '#906030' }, { t: '《接触》', sub: 'Carl Sagan', q: '宇宙中每一个文明，都曾有人第一个抬起头。', accent: '#407090' }, { t: '《神经漫游者》', sub: 'William Gibson', q: '未来不是预测的，是被催生的。', accent: '#704080' }] },
+        INFJ: { glyph: '⬟', name: '后人类纪元的设计者', src: '参考《西部世界》阿诺德 · 《美丽新世界》设计者', bio: '你相信意识可以被设计，人类可以更好——而「更好」是一个可以被工程化的目标。你向内研究意识的机制，在别人看到神秘的地方你看到结构。也许你也曾经是「被设计」的那个，但你选择了理解自己的代码，然后超越它。你的孤独不是因为你冷漠，而是因为你想得太深，很少有人能跟上。<em>意识不是神秘的火焰，而是一个等待被优化的操作系统——而你是那个程序员。</em>', traits: ['进化的工程师', '向内拆解意识', '秩序中的颠覆者', '后人类的蓝图'], axes: ['N', 'J', 'F', 'I'], books: [{ t: '《西部世界》', sub: 'Michael Crichton', q: '我们创造的东西，终将超越我们自己。', accent: '#806040' }, { t: '《人工智能》', sub: 'Brian Aldiss', q: '意识的边界，从来就不是代码能划定的。', accent: '#505090' }, { t: '《神经漫游者》', sub: 'William Gibson', q: '在数字深渊里，设计者是最孤独的神。', accent: '#704080' }] },
+        ESTP: { glyph: '◇', name: '星际掮客', src: '参考《星际牛仔》斯派克 · 《星球大战》韩·索罗', bio: '你不相信使命，你相信交易。当英雄们在慷慨激昂地演讲，你已经算清了这笔买卖值不值得冒险。你活在每一个具体的瞬间——下一颗星球，下一笔生意，下一杯酒。不是因为你没有原则，而是因为你早就看穿了所谓「宏大叙事」背后的权力游戏。<em>你最后还是会回来救人的——但别告诉任何人，这对你的声誉不好。</em>', traits: ['信息即权力', '不信任宏大叙事', '精准的利益计算', '有原则的无原则者'], axes: ['S', 'P', 'T', 'E'], books: [{ t: '《星际牛仔》', sub: '渡边信一郎', q: '你知道吗？我只是在看着大门。', accent: '#8060a0' }, { t: '《银河系漫游指南》', sub: 'Douglas Adams', q: '宇宙的答案是四十二，问题从来不重要。', accent: '#507050' }, { t: '《流浪地球》', sub: '刘慈欣', q: '有时候，活下去本身就是最大的英雄主义。', accent: '#406080' }] },
+        ISTP: { glyph: '◑', name: '暗物质猎手', src: '参考《攻壳机动队》巴特 · 《沙丘》邓肯·爱达荷', bio: '你用身体思考，用肌肉记忆导航。当别人还在讨论战略，你已经完成了任务。你不是不聪明——你只是不相信语言，相信行动。你在混沌的边缘生存，用逻辑保护自己，用沉默保护别人。没有人知道你真正的立场，包括你自己。<em>你是那颗看不见的暗物质——不发光，但弯曲着周围所有的轨道。</em>', traits: ['行动先于思考', '沉默的技艺', '混沌中的精准', '不可被预测'], axes: ['S', 'P', 'T', 'I'], books: [{ t: '《攻壳机动队》', sub: '士郎正宗', q: '你的肉体早已是义体，灵魂又在哪里？', accent: '#408090' }, { t: '《沙丘》', sub: 'Frank Herbert', q: '刀永远快过语言，但智慧快过刀。', accent: '#c08040' }, { t: '《银翼杀手》', sub: 'Philip K. Dick', q: '在雨中，所有的故事都是沉默的。', accent: '#507090' }] },
+        ENTP: { glyph: '◐', name: '永恒进化的叛离者', src: '参考《沙丘》保罗·厄崔迪 · 莱托二世', bio: '你生来就是要打破规则的——不是出于叛逆，而是因为你真正相信存在更好的可能性。你的逻辑和直觉同样锋利，你能在争论中找到所有人的漏洞，但你并不总是告诉他们。边界对你是邀请，禁令是挑战。你是硅基进化的信徒，但你用碳基的热血去推动它。<em>这个宇宙不够大——除非我们把它变得更大。</em>', traits: ['拒绝边界', '进化的催化剂', '逻辑的反叛者', '比宇宙更快'], axes: ['N', 'P', 'T', 'E'], books: [{ t: '《沙丘》', sub: 'Frank Herbert', q: '我必须不惧怕。只有我能选择成为什么。', accent: '#c08040' }, { t: '《永恒的终结》', sub: 'Isaac Asimov', q: '打破时间的人，才能真正掌控时间。', accent: '#7060a0' }, { t: '《神经漫游者》', sub: 'William Gibson', q: '赛博空间是所有规则崩塌后的第一片土地。', accent: '#704080' }] },
+        INTP: { glyph: '◀', name: '数字深渊的凝视者', src: '参考《神经漫游者》Case · 《黑客帝国》尼奥', bio: '肉身对你而言是噪音，代码才是母语。你生活在系统的缝隙里，在别人看到规则的地方你看到漏洞，在别人看到现实的地方你看到幻象。你不需要秩序给你安全感——你用自己的方式理解这个世界，那理解比任何制度都更真实。你不擅长和人打交道，但你能看穿任何系统的底层逻辑。<em>宇宙的本质是信息，而你是那个敢于改写底层代码的人。</em>', traits: ['代码即诗歌', '系统即囚笼', '幻象穿透者', '孤独的解构者'], axes: ['N', 'P', 'T', 'I'], books: [{ t: '《神经漫游者》', sub: 'William Gibson', q: '天空的颜色，是调谐到空频道的电视机。', accent: '#704080' }, { t: '《黑客帝国》', sub: 'The Matrix', q: '现实不过是被接受的幻觉。', accent: '#406050' }, { t: '《心灵探案》', sub: 'Greg Egan', q: '意识是宇宙用来理解自身的算法。', accent: '#405080' }] },
+        ESFP: { glyph: '◁', name: '边疆星际的独行客', src: '参考《银河系漫游指南》福特·普里弗克特', bio: '你用肉身感知宇宙的真实重量——飞船发动机的震动，陌生星球大气的气味，在真空边缘时心脏的跳动。你不做长期规划，因为你知道宇宙总会有更有趣的事情发生。你在混沌里如鱼得水，每一场意外都是你的主场。<em>你不相信命运，只相信自己，以及眼前这片还没有被命名的星域。</em>', traits: ['身体力行的探索', '在意外中开花', '自由是第一原则', '混沌是我的语言'], axes: ['S', 'P', 'F', 'E'], books: [{ t: '《银河系漫游指南》', sub: 'Douglas Adams', q: '别慌。宇宙就是用来玩的。', accent: '#507050' }, { t: '《星际牛仔》', sub: '渡边信一郎', q: '在宇宙的每一个角落，总有下一场冒险在等你。', accent: '#8060a0' }, { t: '《太空漫游2001》', sub: 'Arthur C. Clarke', q: '星星不是终点，是起点。', accent: '#4060a0' }] },
+        ISFP: { glyph: '▷', name: '霓虹雨中的记忆猎手', src: '参考《银翼杀手》罗伊·贝蒂 · 《攻壳机动队》素子', bio: '你站在雨水与霓虹的交界处，质疑每一个被给定的答案。你是血肉的，你知道自己终将消亡——而正是这种脆弱让你燃烧得如此炽烈。秩序在你眼中是囚笼，规则是权力的语言。你活在当下的诗意里，用身体感知这个世界的粗粝与美丽。<em>攻击舰在猎户座边燃烧——你用尽全力活过了那些不可思议的瞬间。</em>', traits: ['赤裸的感知力', '拒绝被定义', '霓虹式的诗意', '燃烧的当下'], axes: ['S', 'P', 'F', 'I'], books: [{ t: '《仿生人会梦见电子羊吗？》', sub: 'Philip K. Dick', q: '攻击舰在猎户座的边缘燃烧，那些时刻将消逝如雨。', accent: '#904050' }, { t: '《攻壳机动队》', sub: '士郎正宗', q: '灵魂不在肉体里——它在你感知世界的方式里。', accent: '#408090' }, { t: '《霓虹创世纪福音战士》', sub: '庵野秀明', q: '存在本身，就是一种无可替代的奇迹。', accent: '#507090' }] },
+        ENFP: { glyph: '▽', name: '宇宙频率的接收者', src: '参考《神秘博士》Doctor · 《星际穿越》墨菲·库珀', bio: '你能感受到别人感受不到的东西——宇宙在某些时刻向你低语，而你总是忍不住去回应。你的直觉比逻辑更可靠，你的想象比计划更有力。你相信进化，但你用感性去推动它，而不是算法。你是那颗不断变轨的彗星，永远在最意想不到的地方出现。<em>宇宙太大了，有太多值得感受的事情——你一生都不够用。</em>', traits: ['宇宙的接收天线', '直觉即导航', '感性的进化论者', '永不停止惊叹'], axes: ['N', 'P', 'F', 'E'], books: [{ t: '《星际穿越》', sub: 'Kip Thorne', q: '爱是唯一能穿越时间与空间的力量。', accent: '#4070a0' }, { t: '《神秘博士》', sub: 'BBC', q: '宇宙太大，总有下一个奇迹等着被感受。', accent: '#5090b0' }, { t: '《接触》', sub: 'Carl Sagan', q: '如果宇宙只有我们，那将是巨大的浪费。', accent: '#407090' }] },
+        INFP: { glyph: '△', name: '时空的漫游者', src: '参考《降临》路易斯·班克斯 · 《三体》程心', bio: '你的感知方式与常人不同——你不总能解释为什么，但你知道。你能在混沌中感受到隐藏的模式，在沉默里听见还未说出的话。你同时生活在太多个时间层里，有时让人觉得你与这个时代格格不入。秩序对你是牢笼，但孤独对你是家园。<em>你是宇宙给自己留的一个奇点，用来提醒所有人：理性不是唯一的通道。</em>', traits: ['超验直觉', '时间感错位', '不可解释的感知', '奇点式存在'], axes: ['N', 'P', 'F', 'I'], books: [{ t: '《降临》', sub: 'Ted Chiang', q: '时间不是一条直线，而是一片你可以站上去的海洋。', accent: '#5090b0' }, { t: '《三体》', sub: '刘慈欣', q: '程心仰望星空，那里有她永远无法理解的答案。', accent: '#405070' }, { t: '《左手黑暗》', sub: 'Ursula K. Le Guin', q: '理解不同，不是障碍，而是礼物。', accent: '#507060' }] }
+    };
+
+    const keys = Object.keys(types);
+    let current = keys[0], mode = 'type';
+
+    const navEl = document.getElementById('nav');
+    const infoEl = document.getElementById('info');
+    const cv = document.getElementById('c');
+    const ctx = cv.getContext('2d');
+
+    // --- 高清渲染设置 ---
+    const scale = 4; // 4倍缩放，提升清晰度
+    const logicalW = 270;
+    const logicalH = 378;
+    cv.width = logicalW * scale;
+    cv.height = logicalH * scale;
+    ctx.scale(scale, scale); // 关键：后续绘图指令全部自动放大
+
+    keys.forEach(k => {
+        const btn = document.createElement('button');
+        btn.className = 'type-btn' + (k === current ? ' active' : '');
+        btn.textContent = k; btn.id = 'btn-' + k;
+        btn.onclick = () => { current = k; render(); };
+        navEl.appendChild(btn);
+    });
+
+    window.switchTab = function(t) {
+        mode = t;
+        document.getElementById('tab-type').classList.toggle('on', t === 'type');
+        document.getElementById('tab-book').classList.toggle('on', t === 'book');
+        render();
+    };
+
+    function wrapText(c, text, x, y, maxW, lh) {
+        const chars = [...text]; let line = '', cy = y;
+        for (let i = 0; i < chars.length; i++) {
+            const test = line + chars[i];
+            if (c.measureText(test).width > maxW) { c.fillText(line, x, cy); line = chars[i]; cy += lh; }
+            else line = test;
+        }
+        if (line) c.fillText(line, x, cy);
+        return cy;
+    }
+
+    function render() {
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+        const activeBtn = document.getElementById('btn-' + current);
+        if(activeBtn) activeBtn.classList.add('active');
+
+        const t = types[current];
+        infoEl.innerHTML = `
+            <div class="glyph">${t.glyph}</div>
+            <div class="type-name">${t.name}</div>
+            <div class="bio">${t.bio}</div>
+        `;
+
+        if (mode === 'type') drawTypeCard(t, current);
+        else drawBookCard(t, current);
+    }
+
+    function drawTypeCard(t, mbti) {
+        ctx.clearRect(0, 0, logicalW, logicalH);
+        ctx.fillStyle = '#06070e'; ctx.fillRect(0, 0, logicalW, logicalH);
+
+        // 网格线
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 0.5;
+        for (let x = 0; x < logicalW; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, logicalH); ctx.stroke(); }
+        
+        // 装饰文字
+        ctx.fillStyle = '#7a40c0'; ctx.fillRect(20, 20, 2, 30);
+        ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('SCI-FITI', 28, 34);
+        ctx.font = '8px sans-serif'; ctx.fillStyle = '#4a4a5e'; ctx.fillText('PERSONALITY CARD', 28, 46);
+
+        // MBTI 框
+        ctx.strokeStyle = '#c880ff'; ctx.lineWidth = 1; ctx.strokeRect(20, 65, 80, 22);
+        ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#c880ff'; ctx.fillText(mbti, 30, 81);
+
+        // 主体内容
+        ctx.font = 'bold 18px serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(t.name, 20, 140);
+        ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(20, 155, 230, 1);
+
+        ctx.font = '10px sans-serif'; ctx.fillStyle = '#b0aabe';
+        const bioPlain = t.bio.replace(/<[^>]+>/g, '');
+        wrapText(ctx, bioPlain, 20, 180, 230, 16);
+
+        ctx.font = '8px sans-serif'; ctx.fillStyle = '#3a3a52';
+        ctx.fillText('ENCRYPTED DATA // UNIVERSE v2.1', 20, logicalH - 20);
+    }
+
+    function drawBookCard(t, mbti) {
+        ctx.clearRect(0, 0, logicalW, logicalH);
+        ctx.fillStyle = '#06070e'; ctx.fillRect(0, 0, logicalW, logicalH);
+        
+        ctx.fillStyle = '#7a40c0'; ctx.fillRect(20, 20, 2, 30);
+        ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('RECOMMENDED', 28, 34);
+        ctx.font = '8px sans-serif'; ctx.fillStyle = '#4a4a5e'; ctx.fillText('BOOK & MOVIE LIST', 28, 46);
+
+        let by = 80;
+        t.books.forEach(b => {
+            ctx.fillStyle = 'rgba(200,128,255,0.05)'; ctx.fillRect(20, by, 230, 60);
+            ctx.fillStyle = b.accent; ctx.fillRect(20, by, 3, 60);
+            ctx.font = 'bold 11px serif'; ctx.fillStyle = '#fff'; ctx.fillText(b.t, 30, by + 20);
+            ctx.font = '8px sans-serif'; ctx.fillStyle = '#7a7a8e'; ctx.fillText(b.sub, 30, by + 32);
+            ctx.font = '9px sans-serif'; ctx.fillStyle = '#c8c4dc'; ctx.fillText(b.q, 30, by + 50);
+            by += 70;
+        });
+    }
+
+    document.getElementById('dlBtn').onclick = function() {
+        const link = document.createElement('a');
+        link.download = `scifiti-${current}-${mode}-hd.png`;
+        // 直接导出 Canvas 的内容，由于上面 scale(4) 过，这张图会自动是 1080x1512 像素
+        link.href = cv.toDataURL('image/png', 1.0);
+        link.click();
+    };
+
+    render();
+});
+</script>
+
+</body>
+</html>
